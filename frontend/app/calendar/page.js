@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { api } from "../../lib/api";
+import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
+import { api, API } from "../../lib/api";
 
 const ymd = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
@@ -85,7 +85,7 @@ export default function CalendarPage() {
   return <>
     <div className="page-head"><div className="shell"><span className="eyebrow">Plan a day out</span><h1>Festival calendar</h1><p>A month or week at a glance, filled with local celebrations.</p></div></div>
     <main className="content shell">
-      <div className="calendar-top"><div><h2 style={{ margin: "0 0 5px", letterSpacing: "-.04em" }}>{title}</h2><span style={{ fontSize: 12, color: "#888" }}>{loading ? "Updating events…" : "Events across all cities"}</span></div><div style={{ display: "flex", gap: 7 }}><button className={`button ${view === "month" ? "button-soft" : "button-outline"} button-small`} onClick={() => setView("month")}>Month</button><button className={`button ${view === "week" ? "button-soft" : "button-outline"} button-small`} onClick={() => setView("week")}>Week</button><button className="button button-outline button-small" aria-label="Previous period" onClick={() => move(-1)}><ChevronLeft size={17}/></button><button className="button button-outline button-small" aria-label="Next period" onClick={() => move(1)}><ChevronRight size={17}/></button></div></div>
+      <div className="calendar-top"><div><h2 style={{ margin: "0 0 5px", letterSpacing: "-.04em" }}>{title}</h2><span style={{ fontSize: 12, color: "#888" }}>{loading ? "Updating events…" : "Events across all cities"}</span></div><div style={{ display: "flex", gap: 7 }}><button className={`button ${view === "month" ? "button-soft" : "button-outline"} button-small`} onClick={() => setView("month")}>Month</button><button className={`button ${view === "week" ? "button-soft" : "button-outline"} button-small`} onClick={() => setView("week")}>Week</button><a className="button button-soft button-small" href={`${API}/calendar.ics`} download><CalendarPlus size={15}/> Subscribe (.ics)</a><button className="button button-outline button-small" aria-label="Previous period" onClick={() => move(-1)}><ChevronLeft size={17}/></button><button className="button button-outline button-small" aria-label="Next period" onClick={() => move(1)}><ChevronRight size={17}/></button></div></div>
       <div className="calendar-grid" aria-busy={loading}>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => <div key={day} className="calendar-cell day">{day}</div>)}{cells.map((day, index) => <div className="calendar-cell" key={index}>{day && <><span>{day.getDate()}</span>{events.filter((event) => { const start = new Date(`${event.start_date}T00:00:00`); const end = new Date(`${event.end_date || event.start_date}T23:59:59`); return day >= start && day <= end; }).map((event) => <Link className="calendar-item" href={`/events/${event.id}`} key={event.id}>{event.event_name}</Link>)}</>}</div>)}</div>
       {error ? <div className="empty calendar-message"><h3>Couldn’t load calendar events</h3><p>{error}</p><button className="button button-outline button-small" onClick={() => setReloadCount((count) => count + 1)}>Try again</button></div> : !loading && events.filter((event) => { const start = new Date(`${event.start_date}T00:00:00`); const end = new Date(`${event.end_date || event.start_date}T23:59:59`); return cells.some((day) => day && day >= start && day <= end); }).length === 0 ? <div className="empty calendar-message"><h3>No approved events in this period</h3><p>Try another month or week to see upcoming celebrations.</p></div> : null}
     </main>
