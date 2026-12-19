@@ -30,11 +30,17 @@ app.use(cors({
 app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 app.use('/api', routes);
-app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
+app.use((req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.status(404).json({ message: 'Route not found' });
+});
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   const status = err.status || 500;
   if (status >= 500) console.error(err);
+  // Errors must not inherit the public Cache-Control set for successful
+  // public GETs (a cached 404/500 would outlive the underlying fix).
+  res.set('Cache-Control', 'no-store');
   res.status(status).json({ message: status === 500 ? 'An unexpected server error occurred' : err.message });
 });
 

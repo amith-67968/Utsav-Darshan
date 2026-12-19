@@ -17,6 +17,8 @@ export default function Explore() {
   const [q, setQ] = useState("");
   const [city, setCity] = useState("");
   const [category, setCategory] = useState("");
+  const [sort, setSort] = useState("date_asc");
+  const [total, setTotal] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -30,6 +32,8 @@ export default function Explore() {
     setQ(params.get("q") || "");
     setCity(params.get("city") || "");
     setCategory(params.get("category") || "");
+    const requestedSort = params.get("sort");
+    if (["date_asc", "date_desc", "name_asc", "recently_added"].includes(requestedSort)) setSort(requestedSort);
     setFiltersReady(true);
     return () => { active = false; };
   }, []);
@@ -41,21 +45,24 @@ export default function Explore() {
     if (q.trim()) query.set("q", q.trim());
     if (city) query.set("city", city);
     if (category) query.set("category", category);
+    query.set("sort", sort);
+    query.set("limit", "48");
     const timer = window.setTimeout(() => {
       setLoading(true);
       setError("");
       api(`/events?${query}`, { signal: controller.signal })
-        .then((data) => setEvents(data.data || []))
+        .then((data) => { setEvents(data.data || []); setTotal(typeof data.count === "number" ? data.count : null); })
         .catch((err) => { if (err.name !== "AbortError") setError(err.message); })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 220);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [filtersReady, q, city, category]);
+  }, [filtersReady, q, city, category, sort]);
 
   return <>
     <div className="page-head"><div className="shell"><span className="eyebrow">Discover local culture</span><h1>Explore events</h1><p>Find a festival, fair or gathering worth stepping out for.</p></div></div>
     <main className="content shell">
-      <div className="filterbar"><Search size={17} color="#999"/><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events or places" aria-label="Search events"/><SlidersHorizontal size={16} color="#999"/><select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Filter by city"><option value="">All cities</option>{cities.map((name) => <option key={name}>{name}</option>)}</select><select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category"><option value="">All categories</option>{categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select></div>
+      <div className="filterbar"><Search size={17} color="#999"/><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events or places" aria-label="Search events"/><SlidersHorizontal size={16} color="#999"/><select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Filter by city"><option value="">All cities</option>{cities.map((name) => <option key={name}>{name}</option>)}</select><select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category"><option value="">All categories</option>{categories.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort events"><option value="date_asc">Soonest first</option><option value="date_desc">Latest first</option><option value="name_asc">Name A–Z</option><option value="recently_added">Recently added</option></select></div>
+      {!error && !loading && total !== null ? <p className="result-count" role="status">{total} {total === 1 ? "celebration" : "celebrations"} found</p> : null}
       {error ? <div className="empty"><h3>Events are not available yet</h3><p>{error}. Check the API configuration and try again.</p></div> : loading && events.length === 0 ? <div className="grid-events" aria-label="Loading events" aria-busy="true">{Array.from({ length: 6 }, (_, index) => <EventSkeleton key={index}/>)}</div> : events.length ? <div className="grid-events" aria-busy={loading}>{events.map((event) => <EventCard key={event.id} event={event}/>)}</div> : <div className="empty"><h3>No approved events found</h3><p>Try another search, or <Link className="text-link" href="/contributor/submit">share an event</Link> with the community.</p></div>}
     </main>
   </>;

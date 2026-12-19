@@ -10,7 +10,7 @@ A city festival and cultural calendar for discovering verified local events and 
 
 ## Local development
 
-1. Create a Supabase project. In its SQL editor, run `supabase/migrations/001_initial_schema.sql`, then `supabase/migrations/002_secure_role_policies.sql`.
+1. Create a Supabase project. In its SQL editor, run `supabase/migrations/001_initial_schema.sql`, then `supabase/migrations/002_secure_role_policies.sql` (optionally also `003_performance_indexes.sql` for public-query indexes).
 2. In Supabase Storage, the migration creates a public `event-posters` bucket with authenticated upload policies.
 3. Copy `frontend/.env.example` to `frontend/.env.local` and `backend/.env.example` to `backend/.env`; fill in the Supabase URL and anon key in both, and the service role key only in the backend.
 4. In one terminal, run `cd backend && npm install && npm run dev`.
@@ -110,6 +110,31 @@ This inserts approved, clearly labeled demonstration records for public-page pre
 - Log out and verify the account menu returns to the signed-out state.
 
 For local-only checks, the API health endpoint is `http://localhost:4000/api/health`; the frontend runs at `http://localhost:3000`.
+
+## Upgrade notes (frontend design + API features)
+
+### Frontend
+
+- Festive marigold/plum/teal design layer in `frontend/app/globals.css` (appended, commented, and removable as one block to revert), with layered hero gradients, a rangoli dot texture, glass search panel, gradient headline accent, elevated event/city cards, and restyled empty states, forms, tables, calendar, and footer.
+- Pointer-tracked 3D tilt with glare on the hero art (`frontend/components/Tilt.js`), floating glass chips, drifting gradient orbs, a rotating dashed ring, and flickering diya flames. Tilt attaches no listeners for touch/coarse pointers or `prefers-reduced-motion`; event cards use CSS-only 3D hover so grids ship no extra per-card JavaScript.
+- Staggered reveal animations for event/city/category grids, improved skeletons, an Explore route loading state, skip-to-content link, `:focus-visible` outlines, and 44px tap targets.
+- Home now prefers `GET /api/events/upcoming` for "Happening soon" and shows live counts from `GET /api/stats/public` (falling back gracefully on older API deployments). Explore gained a sort control (soonest/latest/name/recently added) and a result count. Event pages gained per-event metadata/OpenGraph and an **Add to calendar** (.ics) download; the calendar page gained a **Subscribe (.ics)** feed button.
+- Posters from Unsplash or Supabase public storage go through the Next.js image optimizer (`images.remotePatterns` in `next.config.mjs`); posters from any other host keep a lazy plain `<img>` so an unusual contributor URL can never break a card. Leaflet remains lazy-loaded only near the viewport.
+
+### Backend API additions (all backward compatible)
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /api/events/upcoming?days=7&limit=12` | Approved events starting in the next `days` days (1–60, Asia/Kolkata "today"), `limit` 1–50. |
+| `GET /api/stats/public` | `{ totalEvents, totalCities, totalCategories, upcomingThisWeek }` for approved events. |
+| `GET /api/events/:id/ical` | Downloadable `.ics` (all-day event) for one approved event. |
+| `GET /api/calendar.ics?limit=100` | iCalendar feed of upcoming/ongoing approved events (limit 1–500). |
+| `GET /api/events?sort=...` | New `sort`: `date_asc` (default), `date_desc`, `name_asc`, `recently_added`. Search `q` now also matches location and description; LIKE wildcards are escaped; invalid `sort`/date params return `400`. The response `count` is now the real total (it was previously `undefined`), with additive `page`/`limit` fields. |
+
+- Public list/detail responses keep `Cache-Control` and Express weak ETags (conditional requests return `304`). `/cities`, `/categories`, and `/stats/public` also use a 30-second in-memory micro-cache that admin changes invalidate; auth/admin responses are never cached, and error responses are `no-store`.
+- Validation hardening: poster URLs must be http(s); admin event edits are validated with a partial zod schema; category creation rejects names that produce an empty slug; non-UUID event ids return `404` instead of `500`; public routes return a clean `503` when Supabase is not configured.
+- Optional performance migration: run `supabase/migrations/003_performance_indexes.sql` in the Supabase SQL editor to add additive indexes for public date/category/recency queries and report lookups. It is safe to skip; the API works without it.
+- Backend unit tests (iCal generation, cache, query parsing, validators) run with no Supabase credentials: `cd backend && npm test`.
 
 ## Product scope
 
