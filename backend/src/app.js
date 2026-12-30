@@ -8,6 +8,10 @@ const { supabase } = require('./config/supabase');
 
 const app = express();
 app.disable('x-powered-by');
+// Render sits behind a trusted reverse proxy and forwards the client address.
+// Let express-rate-limit read the forwarded address instead of warning and
+// treating every visitor as the same proxy IP.
+app.set('trust proxy', 1);
 app.use(helmet());
 
 function normalizeOrigin(value) {

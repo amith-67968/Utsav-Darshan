@@ -17,7 +17,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const list = asyncHandler(async (req, res) => {
   const params = parseListParams(req.query); // 400 on invalid date/sort
   const { data, error, count } = await listPublic(params);
-  if (error) throw new HttpError(500, 'Unable to load events');
+  if (error) {
+    console.error('[Supabase] events query failed', { code: error.code || null, message: error.message || 'Unknown database error' });
+    throw new HttpError(500, 'Unable to load events');
+  }
   res.json({ data: data || [], count: count ?? 0, page: params.page, limit: params.limit });
 });
 

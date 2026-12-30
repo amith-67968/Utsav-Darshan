@@ -26,6 +26,7 @@ const cities = asyncHandler(async (req, res) => {
     res.json({ data });
   } catch (error) {
     if (error instanceof HttpError) throw error;
+    console.error('[Supabase] cities query failed', { code: error.code || null, message: error.message || 'Unknown database error' });
     throw new HttpError(500, 'Unable to load cities');
   }
 });
@@ -39,6 +40,7 @@ const categories = asyncHandler(async (req, res) => {
     res.json({ data });
   } catch (error) {
     if (error instanceof HttpError) throw error;
+    console.error('[Supabase] categories query failed', { code: error.code || null, message: error.message || 'Unknown database error' });
     throw new HttpError(500, 'Unable to load categories');
   }
 });
