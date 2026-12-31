@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CalendarDays, CalendarPlus, MapPin, ExternalLink } from "lucide-react";
 import { API } from "../../../lib/api";
+import EventPoster from "../../../components/EventPoster";
+import SaveEvent from "../../../components/SaveEvent";
 import LazyEventMap from "../../../components/LazyEventMap";
 
 export const revalidate = 60;
@@ -51,17 +53,10 @@ export default async function EventDetail({ params }) {
     : "";
   return (
     <main className="content shell">
+      <Link className="text-link back-link" href="/explore">← Back to events</Link>
       <div className="detail-grid">
         <article className="detail-main">
-          <img
-            className="detail-poster"
-            src={event.poster_url || "https://images.unsplash.com/photo-1606293926075-69a00dbadf42?auto=format&fit=crop&w=1200&q=85"}
-            alt={event.event_name}
-            width="1200"
-            height="800"
-            fetchPriority="high"
-            decoding="async"
-          />
+          <div className="detail-cover"><EventPoster event={event} large /><SaveEvent event={event} /></div>
           <span className="eyebrow" style={{ marginTop: 24 }}>{event.category?.name || "Cultural event"}</span>
           <h1>{event.event_name}</h1>
           <p>{event.description}</p>

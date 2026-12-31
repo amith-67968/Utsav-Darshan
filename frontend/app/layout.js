@@ -1,18 +1,22 @@
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/lora";
+import "@fontsource-variable/lora/wght-italic.css";
 import "./globals.css";
+import Brand from "../components/Brand";
 import Link from "next/link";
 import SiteHeader from "../components/SiteHeader";
 
 export const metadata = {
   title: "Utsav Darshan | Find the festivals around you",
-  description: "Discover verified festivals, fairs and cultural events across India's cities.",
+  description: "Discover festivals, fairs and cultural events across India's cities.",
   openGraph: {
     title: "Utsav Darshan | Find the festivals around you",
-    description: "Discover verified festivals, fairs and cultural events across India's cities.",
+    description: "Discover festivals, fairs and cultural events across India's cities.",
     type: "website",
   },
 };
 
-export const viewport = { themeColor: "#2a1830" };
+export const viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }) {
   return (
@@ -27,13 +31,8 @@ export default function RootLayout({ children }) {
         </div>
         <footer className="footer">
           <div className="shell footer-inner">
-            <Link className="brand" href="/">
-              <span className="brand-mark" aria-hidden="true">
-                ✦
-              </span>
-              utsav darshan
-            </Link>
-            <span>Celebrating the places and traditions that bring us together.</span>
+            <Brand />
+            <span>India’s community festival calendar</span>
             <div className="footer-links">
               <Link href="/explore">Explore events</Link>
               <Link href="/calendar">Calendar</Link>
